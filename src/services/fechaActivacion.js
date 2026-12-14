@@ -1,7 +1,8 @@
 /* =============================================================================
    Fecha de activación vencida — la regla que destraba la aprobación
 
-   Al CREAR, la fecha tiene que ser futura (solicitud.service, regla de compras).
+   Al CREAR, la fecha tiene que ser de hoy en adelante (solicitud.service, regla
+   de compras; hoy entra desde el 2026-12-14).
    Pero una línea puede quedar esperando aprobación hasta que esa fecha pase, y
    al aprobarla `armarPayload` la frena por retroactiva —con razón: re-preciaría
    mercadería ya recibida—.

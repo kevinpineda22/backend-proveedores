@@ -1,0 +1,32 @@
+-- ---------------------------------------------------------------------------
+-- 016 — variacion_pct sin techo de dígitos
+-- ---------------------------------------------------------------------------
+--
+-- QUÉ RESUELVE
+-- 2026-12-14: PROORIENTE (NIT 900255015-001) no pudo enviar su solicitud. El
+-- portal mostraba "Error interno del servidor"; el log decía
+-- `numeric field overflow` al insertar las líneas.
+--
+-- Causa: varios ítems tienen en SIESA un costo vigente de $1 (marcador, no
+-- precio real — fecha 2024-02-01). Contra $1, un precio propuesto de $12.000
+-- da una variación de +1.199.900 %, y la columna era NUMERIC(9,4): tope
+-- 99.999,9999 %. Una sola línea así tumbaba la solicitud ENTERA.
+--
+-- Compras (María José, 2026-12-14): muchos proveedores tienen ese costo de $1
+-- y se tiene que poder enviar igual. No es peligroso porque el tope AVISA, no
+-- frena (decisión del 2026-08-27): la línea llega a la bandeja marcada y la
+-- aprueba un humano.
+--
+-- POR QUÉ NUMERIC SIN PRECISIÓN y no NUMERIC(14,4)
+-- El precio es NUMERIC(19,4): el costo actual puede ser 0,0001, y la razón
+-- contra eso no tiene techo razonable. Cualquier número fijo de dígitos es el
+-- mismo bug esperando otro dato raro. Se guarda el valor real, sin recortar:
+-- recortarlo sería mentirle al admin.
+--
+-- Seguro de correr en caliente: agranda el tipo, no cambia ningún valor. La
+-- vista `pp_solicitudes_resumen` no usa esta columna.
+-- Se puede correr antes o después del deploy: el código no cambia.
+-- ---------------------------------------------------------------------------
+
+ALTER TABLE pp_solicitud_lineas
+  ALTER COLUMN variacion_pct TYPE NUMERIC;

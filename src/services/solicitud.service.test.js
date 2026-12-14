@@ -21,13 +21,17 @@ test("sin dato de estado (null) NO bloquea: ante la duda no se frena", () => {
   assert.equal(problemaDeLinea({ vigente: { ...VIGENTE, activo: null }, linea: LINEA, hoy: HOY }), null);
 });
 
-test("fuera del catálogo, sin precio o con fecha no futura: cada uno con su motivo", () => {
+test("fuera del catálogo, sin precio o con fecha pasada: cada uno con su motivo", () => {
   assert.equal(problemaDeLinea({ vigente: null, linea: LINEA, hoy: HOY }).status, 404);
   assert.match(problemaDeLinea({ vigente: { ...VIGENTE, precio: 0 }, linea: LINEA, hoy: HOY }).motivo, /precio/);
   assert.match(
-    problemaDeLinea({ vigente: VIGENTE, linea: { ...LINEA, fechaActivacion: HOY }, hoy: HOY }).motivo,
-    /futura/,
+    problemaDeLinea({ vigente: VIGENTE, linea: { ...LINEA, fechaActivacion: "2020-01-01" }, hoy: HOY }).motivo,
+    /pasada/,
   );
+});
+
+test("la fecha de HOY sí entra (compras, 2026-12-14)", () => {
+  assert.equal(problemaDeLinea({ vigente: VIGENTE, linea: { ...LINEA, fechaActivacion: HOY }, hoy: HOY }), null);
 });
 
 test("al validar el carrito, una línea SIN fecha todavía no es un problema", () => {

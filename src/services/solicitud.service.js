@@ -175,22 +175,25 @@ export function problemaDeLinea({ vigente, linea, hoy }) {
         `Quítelo de la solicitud o comuníquese con Merkahorro.`,
     };
   }
-  /* FUTURA, no "de hoy en adelante".
-     María José (compras), 2026-09-07: *"la fecha sí o sí debe ser una fecha
-     futura, no tiene sentido permitir que la fecha sea pasada"*.
-
-     Hoy tampoco entra: un pedido puesto esta mañana al precio viejo y recibido
-     esta tarde entraría al nuevo. Es la fecha retroactiva otra vez, en chiquito.
+  /* DE HOY EN ADELANTE. Nunca pasada.
+     María José (compras), 2026-09-07: *"no tiene sentido permitir que la fecha
+     sea pasada"*. Al principio tampoco entraba hoy; el 2026-12-14 compras pidió
+     habilitarlo, aceptando dos riesgos conocidos:
+       1. un pedido puesto esta mañana al precio viejo y recibido esta tarde
+          entra al precio nuevo;
+       2. si no se aprueba el mismo día, mañana la fecha ya pasó y la aprobación
+          frena (`fechaActivacion.js`): hay que rechazarla y reenviar.
 
      La pantalla ya lo impide, pero la regla vive ACÁ: el portal no es el único
-     que puede llamar a esta API. */
-  if (linea.fechaActivacion && linea.fechaActivacion <= hoy) {
+     que puede llamar a esta API. Gemelo del front: `validarLinea()` en
+     utils/borrador.js. */
+  if (linea.fechaActivacion && linea.fechaActivacion < hoy) {
     return {
       status: 422,
-      motivo: "La fecha desde la que rige tiene que ser futura.",
+      motivo: "La fecha desde la que rige no puede ser pasada.",
       mensaje:
-        `El precio de "${vigente.descripcionItem}" tiene que regir desde una fecha futura, ` +
-        `no desde hoy ni antes.`,
+        `El precio de "${vigente.descripcionItem}" tiene que regir desde hoy o una fecha ` +
+        `posterior, no desde una fecha pasada.`,
     };
   }
   return null;
