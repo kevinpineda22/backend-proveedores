@@ -1,6 +1,6 @@
 import test, { describe } from "node:test";
 import assert from "node:assert/strict";
-import { ESTADOS_DEVOLUCION, MESES_DEVOLUCIONES, armarDevoluciones } from "./devoluciones.js";
+import { ESTADOS_DEVOLUCION, MESES_DEVOLUCIONES, armarDevoluciones, sedeDeBodega } from "./devoluciones.js";
 import { normalizarRango } from "./diferenciasCosto.js";
 
 /* Filas con la forma de SQL_DEVOLUCIONES. Los valores salen de CDP reales de la
@@ -78,6 +78,41 @@ describe("armarDevoluciones — normaliza sin perder ni duplicar", () => {
   test("sin filas, catálogos vacíos (no undefined)", () => {
     const r = armarDevoluciones([]);
     assert.deepEqual(r, { proveedores: [], sedes: [], motivos: [], productos: {}, documentos: [], lineas: [] });
+  });
+});
+
+describe("una sede son varias bodegas de SIESA: se fusionan", () => {
+  test("cada código va a su sede; uno desconocido queda suelto", () => {
+    for (const [bodega, sede, averias] of [
+      ["PV001", "001", false], ["00101", "001", false], ["BA001", "001", true],
+      ["00701", "007", false], ["BA007", "007", true],
+      ["00601", "006", false], // Las Vegas: también es Copacabana, pero es OTRA tienda
+      ["01101", "011", false], ["ALM01", "ALM01", false],
+    ]) assert.deepEqual(sedeDeBodega(bodega), { sede, averias }, bodega);
+  });
+
+  test("la sede y su bodega de averías son UNA sede, y el CDP que toca ambas UNA devolución", () => {
+    const r = armarDevoluciones([
+      fila({ bodega: "BA003", nombre_bodega: "AVERIAS GIRARDOTA PARQUE", valor: "100" }),
+      fila({ valor: "900" }),
+    ]);
+    assert.deepEqual(r.sedes, [
+      { bodega: "003", nombre: "GIRARDOTA PARQUE", bodegas: ["00301", "BA003"] },
+    ]);
+    assert.equal(r.documentos.length, 1);
+    // No se suman las líneas: se conserva cuál salió de averías.
+    assert.deepEqual(r.lineas.map((l) => [l.valor, l.averias]), [[100, true], [900, undefined]]);
+  });
+
+  test("Copacabana: PV001, 00101 y BA001 no se duplican, y Las Vegas sigue aparte", () => {
+    const r = armarDevoluciones([
+      fila({ documento: "A", bodega: "PV001", nombre_bodega: "1.PRINCIPAL COPACABANA" }),
+      fila({ documento: "B", bodega: "00101", nombre_bodega: "PRINCIPAL COPACABANA" }),
+      fila({ documento: "C", bodega: "BA001", nombre_bodega: "AVERIAS PRINCIPAL COPACABANA" }),
+      fila({ documento: "D", bodega: "00601", nombre_bodega: "7.COPACABANA LAS VEGAS" }),
+    ]);
+    assert.deepEqual(r.sedes.map((s) => s.bodega), ["001", "006"]);
+    assert.deepEqual(r.documentos.map((d) => d.sede), [0, 0, 0, 1]);
   });
 });
 
